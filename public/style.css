@@ -2124,3 +2124,54 @@ footer .follow i {
     transform: scale(1.05);
 }
 
+/* ── Toast Notifications ── */
+.toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    padding: 16px 24px;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--primary-color);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    z-index: 4000;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    backdrop-filter: blur(10px);
+}
+
+.toast.error {
+    border-left-color: var(--accent-color);
+}
+
+.toast.error i {
+    color: var(--accent-color);
+}
+
+.toast i {
+    color: var(--primary-color);
+    font-size: 20px;
+}
+
+.toast.reveal {
+    animation: slideInToast 0.5s forwards;
+}
+
+.toast.hide {
+    animation: slideOutToast 0.5s forwards;
+}
+
+@keyframes slideInToast {
+    0% { transform: translateX(100%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes slideOutToast {
+    0% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(150%); opacity: 0; }
+}
+

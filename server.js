@@ -32,9 +32,9 @@ async function connectDB() {
 }
 connectDB();
 
-// Routes
+// Routes - Serve index.html for root
 app.get('/', (req, res) => {
-    res.send('V-SHINE Backend API with MySQL is running...');
+    res.sendFile(__dirname + '/public/index.html');
 });
 
 // Newsletter Subscription
