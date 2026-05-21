@@ -365,7 +365,7 @@ button.white:hover {
     font-weight: 800;
 }
 #hero h2 {
-    color:black;
+    -webkit-text-fill-color: #020617;
 } 
 
 #hero button {
