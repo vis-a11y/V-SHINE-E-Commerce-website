@@ -364,6 +364,9 @@ button.white:hover {
     color: var(--primary-color);
     font-weight: 800;
 }
+#hero h2 {
+    color: var(--primary-color);
+} 
 
 #hero button {
     background-image: url("image/banner/button.png");
