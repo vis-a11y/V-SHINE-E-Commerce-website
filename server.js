@@ -84,6 +84,21 @@ app.get('/api/products', async (req, res) => {
     }
 });
 
+// Single Product API
+app.get('/api/products/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        const [rows] = await db.execute('SELECT * FROM products WHERE id = ?', [id]);
+        if (rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Product not found' });
+        }
+        res.json(rows[0]);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
 });
