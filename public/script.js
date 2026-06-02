@@ -2,10 +2,14 @@
 // Detect whether a live backend is available:
 //   - GitHub Pages → no backend → use static products
 //   - file:// opened directly in browser → no server → use static products
-//   - localhost served by Node.js → use live API
+//   - Live Server (port 5500, etc.) → no backend → use static products
+//   - localhost:5000 served by Node.js → use live API
+const IS_LOCAL_EXPRESS = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+                         window.location.port === '5000';
 const IS_STATIC = window.location.hostname.includes('github.io') ||
                   window.location.hostname.includes('githubusercontent.com') ||
-                  window.location.protocol === 'file:';
+                  window.location.protocol === 'file:' ||
+                  ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && !IS_LOCAL_EXPRESS);
 const API_URL = IS_STATIC ? null : 'http://localhost:5000/api';
 
 // Complete high-fidelity 18-product static catalog
@@ -720,6 +724,7 @@ function openCheckoutModal() {
     // 2. UPI Simulator Countdown Timer & Mock Successful Scan
     let upiTimerInterval;
     let upiTimeRemaining = 300; // 5 mins in seconds
+    let orderInProgress = false;
 
     function resetUpiTimer() {
         clearInterval(upiTimerInterval);
@@ -739,8 +744,8 @@ function openCheckoutModal() {
             if (upiTimeRemaining === 294) {
                 if (statusElement) {
                     statusElement.innerHTML = `<i class="fa-solid fa-circle-check" style="color: #2fbba7;"></i> Payment received successfully! Confirming order...`;
-                    setTimeout(() => {
-                        handlePaymentSuccess('UPI Gateway');
+                    setTimeout(async () => {
+                        await finalizeOrder('UPI Gateway', 'upi', getBaseDeliveryDetails());
                     }, 1500);
                 }
             }
@@ -756,6 +761,62 @@ function openCheckoutModal() {
 
     // Start timer on open
     resetUpiTimer();
+
+    function getBaseDeliveryDetails() {
+        return {
+            customer_name: 'V-SHINE Customer',
+            phone: null,
+            address_line: 'Digital Payment Address',
+            city: 'Online',
+            pin_code: '000000'
+        };
+    }
+
+    async function createOrderOnServer(paymentMethod, deliveryDetails) {
+        const payload = {
+            ...deliveryDetails,
+            payment_method: paymentMethod,
+            items: cart.map((item) => ({
+                product_id: item.id || null,
+                product_name: item.name,
+                quantity: parseInt(item.quantity, 10) || 1,
+                unit_price: parseFloat(item.price) || 0
+            }))
+        };
+
+        if (IS_STATIC || !API_URL) {
+            return {
+                order_no: 'VS' + Math.floor(100000 + Math.random() * 900000),
+                tracking_id: 'IN' + Math.floor(500000000 + Math.random() * 500000000) + 'IN',
+                total_amount: cartTotal,
+                shipping_address: `${payload.address_line}, ${payload.city} - ${payload.pin_code}`
+            };
+        }
+
+        const res = await fetch(`${API_URL}/orders`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Failed to place order');
+        }
+        return data.order;
+    }
+
+    async function finalizeOrder(gatewayName, paymentMethod, deliveryDetails, onError) {
+        if (orderInProgress) return;
+        orderInProgress = true;
+        try {
+            const order = await createOrderOnServer(paymentMethod, deliveryDetails);
+            handlePaymentSuccess(gatewayName, order);
+        } catch (error) {
+            showToast(error.message || 'Unable to place order right now', 'error');
+            orderInProgress = false;
+            if (typeof onError === 'function') onError();
+        }
+    }
 
     // 3. Card Input Handlers (Digital Simulator updates)
     const cardForm = modal.querySelector('#card-portal-form');
@@ -795,40 +856,55 @@ function openCheckoutModal() {
             simExp.innerText = e.target.value || 'MM/YY';
         });
 
-        cardForm.addEventListener('submit', (e) => {
+        cardForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const submitBtn = cardForm.querySelector('.pay-btn');
             submitBtn.disabled = true;
             submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing Secure Payment...`;
-            
-            setTimeout(() => {
-                handlePaymentSuccess('Credit Card Portal');
-            }, 2500);
+
+            const deliveryDetails = {
+                customer_name: (nameInput.value || '').trim() || 'Card User',
+                ...getBaseDeliveryDetails()
+            };
+            await finalizeOrder('Credit Card Portal', 'card', deliveryDetails, () => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Pay ₹${cartTotal.toFixed(2)} Securely`;
+            });
         });
     }
 
     // 4. COD Form Handler
     const codForm = modal.querySelector('#cod-portal-form');
     if (codForm) {
-        codForm.addEventListener('submit', (e) => {
+        codForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const submitBtn = codForm.querySelector('.pay-btn');
             submitBtn.disabled = true;
             submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Registering Order...`;
-            
-            setTimeout(() => {
-                handlePaymentSuccess('Cash on Delivery');
-            }, 1800);
+
+            const deliveryDetails = {
+                customer_name: 'Cash on Delivery Customer',
+                phone: (modal.querySelector('#cod-phone')?.value || '').trim(),
+                address_line: (modal.querySelector('#cod-address')?.value || '').trim(),
+                city: (modal.querySelector('#cod-city')?.value || '').trim(),
+                pin_code: (modal.querySelector('#cod-pin')?.value || '').trim()
+            };
+            await finalizeOrder('Cash on Delivery', 'cod', deliveryDetails, () => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-box-open"></i> Place Cash on Delivery Order`;
+            });
         });
     }
 
     // ── Success state handling ──
-    function handlePaymentSuccess(gateway) {
+    function handlePaymentSuccess(gateway, orderData = null) {
         clearInterval(upiTimerInterval);
         
         // Generate premium order invoice details
-        const orderNumber = 'VS' + Math.floor(100000 + Math.random() * 900000);
-        const trackingCode = 'IN' + Math.floor(500000000 + Math.random() * 500000000) + 'IN';
+        const orderNumber = orderData?.order_no || ('VS' + Math.floor(100000 + Math.random() * 900000));
+        const trackingCode = orderData?.tracking_id || ('IN' + Math.floor(500000000 + Math.random() * 500000000) + 'IN');
+        const finalTotal = Number(orderData?.total_amount || cartTotal);
+        const shippingAddress = orderData?.shipping_address || 'B-102, Sector 63, Noida, UP, 201301';
         const today = new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
         
         // Particle Confetti Burst Simulation
@@ -879,13 +955,14 @@ function openCheckoutModal() {
                             <tfoot>
                                 <tr>
                                     <td colspan="3" style="text-align: right; font-weight: 700;">Grand Total:</td>
-                                    <td style="font-weight: 800; color: var(--primary-color);">₹${cartTotal.toFixed(2)}</td>
+                                    <td style="font-weight: 800; color: var(--primary-color);">₹${finalTotal.toFixed(2)}</td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
                     
                     <div class="invoice-tracking">
+                        <p><i class="fa-solid fa-house"></i> <strong>Delivery To:</strong> ${shippingAddress}</p>
                         <p><i class="fa-solid fa-truck-ramp-box"></i> <strong>Shipping Partner:</strong> Delhivery Express</p>
                         <p><i class="fa-solid fa-location-dot"></i> <strong>Tracking ID:</strong> <span>${trackingCode}</span> (Updates within 24 hours)</p>
                     </div>

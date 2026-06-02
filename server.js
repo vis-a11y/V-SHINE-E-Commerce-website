@@ -32,9 +32,26 @@ async function connectDB() {
 }
 connectDB();
 
+function isDbReady() {
+    return !!db;
+}
+
 // Routes - Serve index.html for root
 app.get('/', (req, res) => {
     res.sendFile(__dirname + '/public/index.html');
+});
+
+app.get('/api/health', async (req, res) => {
+    if (!isDbReady()) {
+        return res.status(503).json({ success: false, message: 'Database is not connected' });
+    }
+    try {
+        await db.query('SELECT 1');
+        res.json({ success: true, message: 'API and database are healthy' });
+    } catch (err) {
+        console.error(err);
+        res.status(503).json({ success: false, message: 'Database is not reachable' });
+    }
 });
 
 // Newsletter Subscription
@@ -76,6 +93,9 @@ app.post('/api/contact', async (req, res) => {
 
 // Products API
 app.get('/api/products', async (req, res) => {
+    if (!isDbReady()) {
+        return res.status(503).json({ success: false, message: 'Database is not connected' });
+    }
     try {
         const [rows] = await db.query('SELECT * FROM products');
         res.json(rows);
@@ -87,6 +107,9 @@ app.get('/api/products', async (req, res) => {
 // Single Product API
 app.get('/api/products/:id', async (req, res) => {
     const { id } = req.params;
+    if (!isDbReady()) {
+        return res.status(503).json({ success: false, message: 'Database is not connected' });
+    }
     try {
         const [rows] = await db.execute('SELECT * FROM products WHERE id = ?', [id]);
         if (rows.length === 0) {
@@ -96,6 +119,135 @@ app.get('/api/products/:id', async (req, res) => {
     } catch (err) {
         console.error(err);
         res.status(500).json({ success: false, message: 'Server error' });
+    }
+});
+
+app.post('/api/orders', async (req, res) => {
+    if (!isDbReady()) {
+        return res.status(503).json({ success: false, message: 'Database is not connected' });
+    }
+
+    const { customer_name, phone, address_line, city, pin_code, payment_method, items } = req.body;
+    if (!address_line || !city || !pin_code || !payment_method || !Array.isArray(items) || items.length === 0) {
+        return res.status(400).json({ success: false, message: 'Invalid order payload' });
+    }
+
+    const normalizedItems = items.map((item) => {
+        const quantity = Number(item.quantity) || 0;
+        const unitPrice = Number(item.unit_price) || Number(item.price) || 0;
+        return {
+            product_id: item.product_id || item.id || null,
+            product_name: item.product_name || item.name || 'Unknown Product',
+            quantity,
+            unit_price: unitPrice
+        };
+    }).filter((item) => item.quantity > 0 && item.unit_price >= 0);
+
+    if (normalizedItems.length === 0) {
+        return res.status(400).json({ success: false, message: 'Order items are empty or invalid' });
+    }
+
+    const totalAmount = normalizedItems.reduce((sum, item) => sum + (item.quantity * item.unit_price), 0);
+    const shippingAddress = `${address_line}, ${city} - ${pin_code}`;
+    const generatedOrderNo = `VS${Math.floor(100000 + Math.random() * 900000)}`;
+    const generatedTrackingId = `IN${Math.floor(500000000 + Math.random() * 500000000)}IN`;
+
+    const connection = await db.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [orderResult] = await connection.execute(
+            `INSERT INTO orders
+            (order_no, customer_name, phone, address_line, city, pin_code, shipping_address, payment_method, total_amount, status, tracking_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', ?)`,
+            [
+                generatedOrderNo,
+                customer_name || null,
+                phone || null,
+                address_line,
+                city,
+                pin_code,
+                shippingAddress,
+                payment_method,
+                totalAmount,
+                generatedTrackingId
+            ]
+        );
+
+        const orderId = orderResult.insertId;
+        for (const item of normalizedItems) {
+            await connection.execute(
+                `INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, subtotal)
+                 VALUES (?, ?, ?, ?, ?, ?)`,
+                [
+                    orderId,
+                    item.product_id,
+                    item.product_name,
+                    item.quantity,
+                    item.unit_price,
+                    item.quantity * item.unit_price
+                ]
+            );
+        }
+
+        await connection.commit();
+        return res.status(201).json({
+            success: true,
+            message: 'Order placed successfully',
+            order: {
+                id: orderId,
+                order_no: generatedOrderNo,
+                tracking_id: generatedTrackingId,
+                total_amount: Number(totalAmount.toFixed(2)),
+                shipping_address: shippingAddress,
+                status: 'confirmed'
+            }
+        });
+    } catch (err) {
+        await connection.rollback();
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Failed to place order' });
+    } finally {
+        connection.release();
+    }
+});
+
+app.get('/api/orders/:orderNo', async (req, res) => {
+    if (!isDbReady()) {
+        return res.status(503).json({ success: false, message: 'Database is not connected' });
+    }
+
+    const { orderNo } = req.params;
+    try {
+        const [orders] = await db.execute(
+            `SELECT id, order_no, customer_name, phone, shipping_address, payment_method, total_amount, status, tracking_id, created_at
+             FROM orders
+             WHERE order_no = ?`,
+            [orderNo]
+        );
+
+        if (orders.length === 0) {
+            return res.status(404).json({ success: false, message: 'Order not found' });
+        }
+
+        const order = orders[0];
+        const [items] = await db.execute(
+            `SELECT product_id, product_name, quantity, unit_price, subtotal
+             FROM order_items
+             WHERE order_id = ?`,
+            [order.id]
+        );
+
+        return res.json({
+            success: true,
+            order: {
+                ...order,
+                items
+            }
+        });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ success: false, message: 'Failed to fetch order' });
     }
 });
 
