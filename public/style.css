@@ -8,13 +8,22 @@
     --card-bg: rgba(255, 255, 255, 0.8);
     --text-color: #1e293b;
     --text-muted: #64748b;
-    --header-bg: rgba(255, 255, 255, 0.8);
+    --header-bg: rgba(255, 255, 255, 0.72);
     --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    --shadow-3d:
+        0 1px 2px rgba(0,0,0,0.07),
+        0 4px 8px rgba(0,0,0,0.07),
+        0 12px 24px rgba(0,0,0,0.06),
+        0 28px 48px rgba(8,129,120,0.08);
     --glass-bg: rgba(255, 255, 255, 0.6);
     --glass-border: rgba(255, 255, 255, 0.4);
     --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
     --radius: 16px;
     --gradient: linear-gradient(135deg, #088178 0%, #2fbba7 100%);
+    /* 3D perspective tokens */
+    --perspective: 1000px;
+    --tilt-max: 12deg;
+    --card-perspective: 800px;
 }
 
 [data-theme="dark"] {
@@ -22,8 +31,13 @@
     --card-bg: rgba(30, 41, 59, 0.7);
     --text-color: #f8fafc;
     --text-muted: #94a3b8;
-    --header-bg: rgba(2, 6, 23, 0.85);
+    --header-bg: rgba(2, 6, 23, 0.82);
     --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+    --shadow-3d:
+        0 1px 2px rgba(0,0,0,0.2),
+        0 4px 8px rgba(0,0,0,0.2),
+        0 12px 24px rgba(0,0,0,0.18),
+        0 28px 48px rgba(8,129,120,0.12);
     --glass-bg: rgba(15, 23, 42, 0.4);
     --glass-border: rgba(255, 255, 255, 0.05);
 }
@@ -57,7 +71,24 @@ body {
     background: var(--gradient);
     z-index: 1001;
     transition: width 0.1s ease-out;
-    box-shadow: 0 0 10px var(--primary-glow);
+    box-shadow: 0 0 12px var(--primary-glow), 0 0 24px var(--primary-glow);
+    overflow: hidden;
+}
+
+#scroll-progress::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 40%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+    animation: progressShimmer 1.8s infinite;
+}
+
+@keyframes progressShimmer {
+    0%   { left: -60%; }
+    100% { left: 160%; }
 }
 
 /* Glassmorphism Classes */
@@ -136,7 +167,7 @@ body {
     transform: translate(-50%, 20px);
 }
 
-/* Back to Top */
+/* Back to Top — 3D lift */
 #back-to-top {
     position: fixed;
     bottom: 30px;
@@ -150,12 +181,16 @@ body {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    box-shadow:
+        0 2px 4px rgba(8,129,120,0.2),
+        0 8px 16px rgba(8,129,120,0.2),
+        0 16px 32px rgba(8,129,120,0.1);
     opacity: 0;
     visibility: hidden;
     transition: var(--transition);
     z-index: 1000;
     border: none;
+    will-change: transform;
 }
 
 #back-to-top.active {
@@ -164,8 +199,11 @@ body {
 }
 
 #back-to-top:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 15px 30px rgba(8, 129, 120, 0.4);
+    transform: perspective(300px) translateZ(12px) translateY(-5px);
+    box-shadow:
+        0 4px 8px rgba(8,129,120,0.25),
+        0 16px 32px rgba(8,129,120,0.35),
+        0 32px 64px rgba(8,129,120,0.2);
 }
 
 /* Headings */
@@ -206,25 +244,55 @@ p {
     margin: 40px 0;
 }
 
-/* Buttons */
+/* Buttons — 3D Micro-animations */
 button.normal {
     font-size: 16px;
     font-weight: 600;
     padding: 15px 30px;
     color: #fff;
     background-color: var(--primary-color);
+    background-image: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
     border-radius: var(--radius);
     cursor: pointer;
     border: none;
     outline: none;
     transition: var(--transition);
-    box-shadow: 0 4px 15px rgba(8, 129, 120, 0.2);
+    box-shadow:
+        0 2px 4px rgba(8,129,120,0.15),
+        0 6px 12px rgba(8,129,120,0.2),
+        0 0 0 1px rgba(8,129,120,0.1) inset;
+    position: relative;
+    overflow: hidden;
+    will-change: transform;
+}
+
+button.normal::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+    transition: left 0.5s ease;
+}
+
+button.normal:hover::after {
+    left: 160%;
 }
 
 button.normal:hover {
-    background-color: var(--secondary-color);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(8, 129, 120, 0.3);
+    background-image: linear-gradient(135deg, var(--secondary-color) 0%, var(--primary-color) 100%);
+    transform: perspective(600px) translateZ(10px) scale(1.04);
+    box-shadow:
+        0 4px 8px rgba(8,129,120,0.2),
+        0 12px 24px rgba(8,129,120,0.3),
+        0 24px 48px rgba(8,129,120,0.15);
+}
+
+button.normal:active {
+    transform: perspective(600px) translateZ(4px) scale(1.01);
+    box-shadow: 0 2px 8px rgba(8,129,120,0.2);
 }
 
 button.white {
@@ -234,31 +302,52 @@ button.white {
     color: #fff;
     background-color: transparent;
     cursor: pointer;
-    border: 1px solid #fff;
+    border: 1px solid rgba(255,255,255,0.7);
     outline: none;
     transition: var(--transition);
     border-radius: var(--radius);
+    backdrop-filter: blur(4px);
+    will-change: transform;
 }
 
 button.white:hover {
-    background-color: #fff;
+    background-color: rgba(255,255,255,0.9);
     color: var(--primary-color);
+    transform: perspective(600px) translateZ(8px) scale(1.04);
+    box-shadow: 0 8px 24px rgba(255,255,255,0.2);
 }
 
-/* Header */
+/* Header — Glassmorphism */
 #header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 20px 80px;
     background: var(--header-bg);
-    backdrop-filter: blur(10px);
-    box-shadow: var(--shadow);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow:
+        0 2px 4px rgba(0,0,0,0.04),
+        0 8px 20px rgba(0,0,0,0.06),
+        0 0 0 1px var(--glass-border) inset;
     z-index: 999;
     position: sticky;
     top: 0;
     left: 0;
     transition: var(--transition);
+}
+
+/* Deepen glass on scroll */
+#header.scrolled {
+    backdrop-filter: blur(28px) saturate(200%);
+    -webkit-backdrop-filter: blur(28px) saturate(200%);
+    box-shadow:
+        0 4px 6px rgba(0,0,0,0.06),
+        0 12px 30px rgba(0,0,0,0.1),
+        0 0 0 1px var(--glass-border) inset,
+        0 -2px 0 rgba(8,129,120,0.25) inset;
+    padding: 14px 80px;
 }
 
 #header a img {
@@ -327,7 +416,7 @@ button.white:hover {
     display: none;
 }
 
-/* Hero Section */
+/* Hero Section — Parallax base */
 #hero {
     background-image: linear-gradient(rgba(0,0,0,0.1), rgba(0,0,0,0.1)), url(image/hero.jpg);
     height: 90vh;
@@ -341,6 +430,88 @@ button.white:hover {
     justify-content: center;
     position: relative;
     overflow: hidden;
+    transform-style: preserve-3d;
+}
+
+/* Floating parallax orbs */
+.hero-orb {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform;
+    z-index: 0;
+}
+
+.orb-1 {
+    width: 420px;
+    height: 420px;
+    right: 8%;
+    top: -80px;
+    background: radial-gradient(circle at 35% 35%,
+        rgba(8,129,120,0.22) 0%,
+        rgba(47,187,167,0.08) 55%,
+        transparent 75%
+    );
+    animation: floatOrb1 8s ease-in-out infinite;
+}
+
+.orb-2 {
+    width: 260px;
+    height: 260px;
+    right: 28%;
+    bottom: 5%;
+    background: radial-gradient(circle at 40% 40%,
+        rgba(255,77,77,0.12) 0%,
+        rgba(255,100,100,0.04) 55%,
+        transparent 75%
+    );
+    animation: floatOrb2 11s ease-in-out infinite;
+}
+
+/* Floating rings */
+.hero-ring {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform;
+    z-index: 0;
+    border: 2px solid rgba(8,129,120,0.12);
+}
+
+.ring-1 {
+    width: 550px;
+    height: 550px;
+    right: -60px;
+    top: -100px;
+    animation: rotateRing 20s linear infinite;
+    border-color: rgba(8,129,120,0.08);
+}
+
+.ring-2 {
+    width: 320px;
+    height: 320px;
+    left: 40%;
+    bottom: -80px;
+    animation: rotateRing 28s linear infinite reverse;
+    border-color: rgba(47,187,167,0.1);
+    border-style: dashed;
+}
+
+@keyframes floatOrb1 {
+    0%, 100% { transform: translateY(0px) translateX(0px) scale(1); }
+    33%       { transform: translateY(-25px) translateX(12px) scale(1.04); }
+    66%       { transform: translateY(15px) translateX(-8px) scale(0.97); }
+}
+
+@keyframes floatOrb2 {
+    0%, 100% { transform: translateY(0px) translateX(0px) scale(1); }
+    40%       { transform: translateY(-18px) translateX(-10px) scale(1.06); }
+    75%       { transform: translateY(20px) translateX(14px) scale(0.95); }
+}
+
+@keyframes rotateRing {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
 }
 
 #hero::before {
@@ -382,7 +553,8 @@ button.white:hover {
 }
 
 #hero button:hover {
-    transform: scale(1.05);
+    transform: perspective(600px) translateZ(8px) scale(1.07);
+    filter: drop-shadow(0 8px 20px rgba(8,129,120,0.4));
 }
 
 /* Product Section */
@@ -405,27 +577,51 @@ button.white:hover {
     border-radius: var(--radius);
     cursor: pointer;
     background-color: var(--card-bg);
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow-3d);
     margin: 15px 0;
     transition: var(--transition);
     position: relative;
-    overflow: hidden;
+    overflow: visible;
     backdrop-filter: blur(5px);
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+#product1 .pro::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+#product1 .pro:hover::before {
+    opacity: 1;
 }
 
 #product1 .pro:hover {
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-    transform: translateY(-10px) scale(1.02);
+    box-shadow:
+        0 2px 4px rgba(0,0,0,0.06),
+        0 8px 16px rgba(0,0,0,0.08),
+        0 20px 40px rgba(0,0,0,0.1),
+        0 40px 72px rgba(8,129,120,0.14);
+    transform: perspective(var(--card-perspective)) translateZ(20px) scale(1.03);
+    border-color: rgba(8,129,120,0.2);
 }
 
 #product1 .pro img {
     width: 100%;
     border-radius: calc(var(--radius) - 2px);
     transition: var(--transition);
+    transform-origin: center bottom;
 }
 
 #product1 .pro:hover img {
-    transform: scale(1.02);
+    transform: scale(1.05) translateZ(5px);
 }
 
 #product1 .pro .des {
@@ -486,9 +682,13 @@ button.white:hover {
 #product1 .pro .bag:hover {
     background-color: var(--primary-color);
     color: #fff;
+    transform: perspective(300px) translateZ(8px) scale(1.12);
+    box-shadow:
+        0 2px 4px rgba(8,129,120,0.2),
+        0 8px 16px rgba(8,129,120,0.3);
 }
 
-/* Banner Section */
+/* Banner Section — 3D Depth */
 #banner {
     display: flex;
     flex-direction: column;
@@ -500,8 +700,22 @@ button.white:hover {
     height: 40vh;
     background-size: cover;
     background-position: center;
+    background-attachment: scroll;
     border-radius: var(--radius);
     margin: 40px 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-3d);
+    will-change: transform;
+    transition: var(--transition);
+}
+
+#banner:hover {
+    transform: perspective(var(--card-perspective)) translateZ(8px);
+    box-shadow:
+        0 4px 8px rgba(0,0,0,0.1),
+        0 16px 32px rgba(0,0,0,0.12),
+        0 32px 64px rgba(0,0,0,0.1);
 }
 
 #banner h4 {
@@ -537,9 +751,42 @@ button.white:hover {
     height: 50vh;
     background-size: cover;
     background-position: center;
-    padding: 40px; 
+    padding: 40px;
     border-radius: var(--radius);
     transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-3d);
+    will-change: transform;
+}
+
+/* Shimmer border on banner hover */
+#sm-banner .banner-box::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: calc(var(--radius) + 2px);
+    background: conic-gradient(
+        from 0deg,
+        transparent 0deg 80deg,
+        rgba(8,129,120,0.7) 80deg 100deg,
+        transparent 100deg 260deg,
+        rgba(47,187,167,0.7) 260deg 280deg,
+        transparent 280deg 360deg
+    );
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    animation: shimmerRotate 3s linear infinite;
+}
+
+#sm-banner .banner-box:hover::after {
+    opacity: 1;
+}
+
+@keyframes shimmerRotate {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
 }
 
 #sm-banner .banner-box2 {
@@ -566,7 +813,11 @@ button.white:hover {
 }
 
 #sm-banner .banner-box:hover {
-    transform: scale(1.02);
+    transform: perspective(var(--card-perspective)) translateZ(14px) scale(1.02);
+    box-shadow:
+        0 4px 8px rgba(0,0,0,0.14),
+        0 16px 32px rgba(0,0,0,0.16),
+        0 32px 64px rgba(0,0,0,0.12);
 }
 
 #banner3 {
@@ -591,6 +842,32 @@ button.white:hover {
     border-radius: var(--radius);
     margin-bottom: 20px;
     transition: var(--transition);
+    box-shadow: var(--shadow-3d);
+    position: relative;
+    overflow: hidden;
+    will-change: transform;
+}
+
+#banner3 .banner-box:hover {
+    transform: perspective(var(--card-perspective)) translateZ(16px) scale(1.02);
+    box-shadow:
+        0 4px 8px rgba(0,0,0,0.12),
+        0 16px 32px rgba(0,0,0,0.14),
+        0 32px 64px rgba(0,0,0,0.1);
+}
+
+#banner3 .banner-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%);
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    opacity: 0;
+}
+
+#banner3 .banner-box:hover::before {
+    opacity: 1;
 }
 
 #banner3 .banner-box2 {
@@ -610,7 +887,7 @@ button.white:hover {
 #banner3 h3 {
     color: var(--accent-color);
     font-size: 15px;
-    font-weight: 800; 
+    font-weight: 800;
 }
 
 #newletter {
@@ -1140,7 +1417,7 @@ footer .follow i {
     border-radius: 20px;
 }
 
-/* Feature Section */
+/* Feature Section — 3D depth */
 #feature {
     display: flex;
     align-items: center;
@@ -1152,17 +1429,46 @@ footer .follow i {
     width: 180px;
     text-align: center;
     padding: 25px 15px;
-    box-shadow: 20px 20px 34px rgba(0,0,0,0.03);
+    box-shadow:
+        0 1px 2px rgba(0,0,0,0.06),
+        0 4px 8px rgba(0,0,0,0.06),
+        0 12px 24px rgba(0,0,0,0.04);
     border: 1px solid var(--glass-border);
-    border-radius: 4px;
+    border-radius: 12px;
     margin: 15px 0;
     transition: var(--transition);
     background-color: var(--card-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    will-change: transform;
+    position: relative;
+    overflow: hidden;
+}
+
+#feature .fe-box::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(8,129,120,0.4), transparent);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+#feature .fe-box:hover::before {
+    opacity: 1;
 }
 
 #feature .fe-box:hover {
-    box-shadow: 10px 10px 54px rgba(70, 62, 221, 0.1);
-    transform: translateY(-5px);
+    box-shadow:
+        0 2px 4px rgba(0,0,0,0.08),
+        0 8px 16px rgba(0,0,0,0.08),
+        0 20px 40px rgba(70,62,221,0.1),
+        0 40px 80px rgba(8,129,120,0.08);
+    transform: perspective(700px) translateZ(12px) rotateX(-2deg) scale(1.03);
+    border-color: rgba(8,129,120,0.2);
 }
 
 #feature .fe-box img {
@@ -1592,16 +1898,16 @@ footer .follow i {
     box-shadow: 0 5px 15px var(--primary-glow);
 }
 
-/* 2. Checkout Modal & Backdrop */
+/* 2. Checkout Modal & Backdrop — Premium Glass */
 .modal-backdrop {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(2, 6, 23, 0.7);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(2, 6, 23, 0.6);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
     z-index: 3000;
     display: flex;
     align-items: center;
@@ -1624,11 +1930,17 @@ footer .follow i {
     border-radius: 24px;
     overflow-y: auto;
     position: relative;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    box-shadow:
+        0 4px 8px rgba(0,0,0,0.1),
+        0 16px 40px rgba(0,0,0,0.2),
+        0 40px 80px rgba(0,0,0,0.25),
+        0 0 0 1px rgba(255,255,255,0.08) inset;
     display: flex;
     flex-direction: column;
     animation: slideUpModal 0.4s cubic-bezier(0.23, 1, 0.32, 1) forwards;
     background: var(--card-bg);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
     border: 1px solid var(--glass-border);
     padding: 30px;
 }

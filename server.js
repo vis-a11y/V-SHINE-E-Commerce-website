@@ -2,15 +2,32 @@ const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const mysql = require('mysql2/promise');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 require('dotenv').config();
-
 const app = express();
 const PORT = process.env.PORT || 5000;
+const JWT_SECRET = process.env.JWT_SECRET || 'vshine_super_secret_jwt_key_2023';
 
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.static('public'));
+
+// JWT Middleware
+const authenticateJWT = (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    if (authHeader) {
+        const token = authHeader.split(' ')[1];
+        jwt.verify(token, JWT_SECRET, (err, user) => {
+            if (err) return res.status(403).json({ success: false, message: 'Invalid or expired token' });
+            req.user = user;
+            next();
+        });
+    } else {
+        res.status(401).json({ success: false, message: 'Authorization token required' });
+    }
+};
 
 // Database Connection
 let db;
@@ -53,6 +70,80 @@ app.get('/api/health', async (req, res) => {
         res.status(503).json({ success: false, message: 'Database is not reachable' });
     }
 });
+
+// ==========================================
+// AUTHENTICATION API
+// ==========================================
+
+// Register a new user
+app.post('/api/auth/register', async (req, res) => {
+    if (!isDbReady()) return res.status(503).json({ success: false, message: 'Database is not connected' });
+
+    const { name, email, password } = req.body;
+    if (!name || !email || !password) {
+        return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
+    }
+
+    try {
+        const [existingUsers] = await db.execute('SELECT id FROM users WHERE email = ?', [email]);
+        if (existingUsers.length > 0) {
+            return res.status(400).json({ success: false, message: 'Email already registered' });
+        }
+
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+
+        await db.execute('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)', [name, email, hashedPassword]);
+        res.status(201).json({ success: true, message: 'User registered successfully' });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, message: 'Server error during registration' });
+    }
+});
+
+// Login user
+app.post('/api/auth/login', async (req, res) => {
+    if (!isDbReady()) return res.status(503).json({ success: false, message: 'Database is not connected' });
+
+    const { email, password } = req.body;
+    if (!email || !password) {
+        return res.status(400).json({ success: false, message: 'Email and password are required' });
+    }
+
+    try {
+        const [users] = await db.execute('SELECT * FROM users WHERE email = ?', [email]);
+        if (users.length === 0) {
+            return res.status(400).json({ success: false, message: 'Invalid email or password' });
+        }
+
+        const user = users[0];
+        const isMatch = await bcrypt.compare(password, user.password_hash);
+
+        if (!isMatch) {
+            return res.status(400).json({ success: false, message: 'Invalid email or password' });
+        }
+
+        const token = jwt.sign(
+            { id: user.id, email: user.email, name: user.name, role: user.role },
+            JWT_SECRET,
+            { expiresIn: '7d' }
+        );
+
+        res.json({ success: true, message: 'Logged in successfully', token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, message: 'Server error during login' });
+    }
+});
+
+// Get Current User Profile (Protected)
+app.get('/api/auth/me', authenticateJWT, async (req, res) => {
+    res.json({ success: true, user: req.user });
+});
+
+// ==========================================
+// PUBLIC API
+// ==========================================
 
 // Newsletter Subscription
 app.post('/api/subscribe', async (req, res) => {

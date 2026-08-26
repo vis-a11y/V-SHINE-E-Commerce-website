@@ -344,10 +344,17 @@ function renderProductCards(products, containerId = 'main-products') {
         </div>
     `).join('');
 
-    // Re-init tilt on newly rendered cards
+    // Re-init tilt on newly rendered cards — enhanced 3D config
     if (typeof VanillaTilt !== 'undefined') {
         VanillaTilt.init(document.querySelectorAll(`#${containerId} .pro`), {
-            max: 15, speed: 400, glare: true, 'max-glare': 0.2,
+            max: 18,
+            speed: 300,
+            glare: true,
+            'max-glare': 0.25,
+            scale: 1.04,
+            perspective: 800,
+            transition: true,
+            easing: 'cubic-bezier(.03,.98,.52,.99)',
         });
     }
 }
@@ -1050,23 +1057,60 @@ function init() {
         });
     }
 
-    // ── Scroll Progress & Back to Top ──
+    // ── Scroll Progress, Back to Top & Header Glass ──
     const backToTop = document.getElementById('back-to-top');
     const scrollProgress = document.getElementById('scroll-progress');
+    const header = document.getElementById('header');
+
     window.addEventListener('scroll', () => {
+        const scrollY = window.pageYOffset;
         const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const progress = totalHeight > 0 ? (window.pageYOffset / totalHeight) * 100 : 0;
+        const progress = totalHeight > 0 ? (scrollY / totalHeight) * 100 : 0;
         if (scrollProgress) scrollProgress.style.width = progress + '%';
-        if (backToTop) backToTop.classList.toggle('active', window.scrollY > 300);
+        if (backToTop) backToTop.classList.toggle('active', scrollY > 300);
+        // Deepen glassmorphic header on scroll
+        if (header) header.classList.toggle('scrolled', scrollY > 50);
     });
     if (backToTop) {
         backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     }
 
-    // ── Vanilla Tilt (on any pre-existing .pro cards) ──
+    // ── Scroll-driven Parallax (rAF-based) ──
+    (function initParallax() {
+        const parallaxEls = document.querySelectorAll('[data-parallax-speed]');
+        if (!parallaxEls.length) return;
+
+        let lastScrollY = window.pageYOffset;
+        let ticking = false;
+
+        function applyParallax() {
+            const scrollY = window.pageYOffset;
+            parallaxEls.forEach(el => {
+                const speed = parseFloat(el.dataset.parallaxSpeed) || 0.2;
+                el.style.transform = `translateY(${scrollY * speed}px)`;
+            });
+            ticking = false;
+        }
+
+        window.addEventListener('scroll', () => {
+            if (!ticking) {
+                requestAnimationFrame(applyParallax);
+                ticking = true;
+            }
+        }, { passive: true });
+    })();
+
+    // ── Vanilla Tilt (on any pre-existing .pro cards) — enhanced config ──
     if (typeof VanillaTilt !== 'undefined') {
         VanillaTilt.init(document.querySelectorAll('.pro'), {
-            max: 15, speed: 400, glare: true, 'max-glare': 0.2,
+            max: 18,
+            speed: 300,
+            glare: true,
+            'max-glare': 0.25,
+            scale: 1.04,
+            perspective: 800,
+            transition: true,
+            easing: 'cubic-bezier(.03,.98,.52,.99)',
         });
     }
 
@@ -1193,6 +1237,104 @@ function init() {
             }
         });
     }
+
+    // ── User Authentication (Login/Register) ──
+    const loginForm = document.getElementById('login-form');
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            try {
+                const res = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    localStorage.setItem('VSHINE_JWT', data.token);
+                    localStorage.setItem('VSHINE_USER', JSON.stringify(data.user));
+                    showToast('Logged in successfully!');
+                    setTimeout(() => window.location.href = 'index.html', 1000);
+                } else {
+                    showToast(data.message || 'Login failed', 'error');
+                }
+            } catch (err) {
+                showToast('API Error during login', 'error');
+            }
+        });
+    }
+
+    const registerForm = document.getElementById('register-form');
+    if (registerForm) {
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            try {
+                const res = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('Registration successful! Please login.');
+                    setTimeout(() => window.location.href = 'login.html', 1500);
+                } else {
+                    showToast(data.message || 'Registration failed', 'error');
+                }
+            } catch (err) {
+                showToast('API Error during registration', 'error');
+            }
+        });
+    }
+
+    // ── Update UI if Logged In ──
+    function checkAuthUI() {
+        const token = localStorage.getItem('VSHINE_JWT');
+        const user = JSON.parse(localStorage.getItem('VSHINE_USER') || '{}');
+        const navbar = document.getElementById('navbar');
+        
+        if (token && navbar) {
+            // Replace the 'Contact' link with a personalized greeting and logout button,
+            // or just add a logout link.
+            const existingAuthLink = document.getElementById('auth-nav-link');
+            if (!existingAuthLink) {
+                const li = document.createElement('li');
+                li.id = 'auth-nav-link';
+                li.innerHTML = `<a href="#" id="logout-btn"><i class="fa-solid fa-user"></i> ${user.name.split(' ')[0]} (Logout)</a>`;
+                // Insert before the bag icon
+                const bagLi = document.getElementById('lg-bag');
+                if (bagLi) {
+                    navbar.insertBefore(li, bagLi);
+                }
+                
+                document.getElementById('logout-btn').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    localStorage.removeItem('VSHINE_JWT');
+                    localStorage.removeItem('VSHINE_USER');
+                    showToast('Logged out successfully!');
+                    setTimeout(() => window.location.reload(), 1000);
+                });
+            }
+        } else if (!token && navbar) {
+            const existingAuthLink = document.getElementById('auth-nav-link');
+            if (!existingAuthLink) {
+                const li = document.createElement('li');
+                li.id = 'auth-nav-link';
+                li.innerHTML = `<a href="login.html">Login</a>`;
+                const bagLi = document.getElementById('lg-bag');
+                if (bagLi) {
+                    navbar.insertBefore(li, bagLi);
+                }
+            }
+        }
+    }
+    
+    checkAuthUI();
 
     // ── Load state trackers ──
     updateCartCount();
