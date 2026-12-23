@@ -1340,9 +1340,91 @@ function init() {
     updateCartCount();
     renderCart();
     setupCheckoutEngine();
+    setupFooterReveal();
+
+    // ── Initialize Global 3D Interactions ──
+    if (typeof VanillaTilt !== 'undefined') {
+        VanillaTilt.init(document.querySelectorAll('.bento-item, .fe-box, .blog-box, #about-head img'), {
+            max: 15,
+            speed: 400,
+            glare: true,
+            'max-glare': 0.2,
+            scale: 1.02,
+            perspective: 1000,
+        });
+    }
+
+    // ── Theme Toggle Logic ──
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    if (themeToggleBtn) {
+        const themeIcon = themeToggleBtn.querySelector('i');
+        
+        // Check saved theme
+        const savedTheme = localStorage.getItem('vshine-theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            if (themeIcon) themeIcon.classList.replace('fa-moon', 'fa-sun');
+        }
+
+        themeToggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            if (currentTheme === 'dark') {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('vshine-theme', 'light');
+                if (themeIcon) themeIcon.classList.replace('fa-sun', 'fa-moon');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('vshine-theme', 'dark');
+                if (themeIcon) themeIcon.classList.replace('fa-moon', 'fa-sun');
+            }
+        });
+    }
 
     // ── Load products dynamically ──
     fetchProducts();
+}
+
+// ── Bold Footer Reveal (Curtain Effect) ──────────────────────────────────────
+function setupFooterReveal() {
+    const footer = document.querySelector('footer');
+    if (!footer) return;
+    if (document.getElementById('curtain-reveal-wrapper')) return;
+
+    // Wrap body content in a styled container
+    const wrapper = document.createElement('div');
+    wrapper.id = 'curtain-reveal-wrapper';
+    wrapper.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
+    wrapper.style.position = 'relative';
+    wrapper.style.zIndex = '2';
+    wrapper.style.minHeight = '100vh';
+
+    const childrenToMove = Array.from(document.body.children).filter(child => {
+        return child.tagName !== 'FOOTER' && 
+               child.tagName !== 'SCRIPT' && 
+               child.id !== 'scroll-progress' &&
+               !child.classList.contains('toast') &&
+               child.id !== 'checkout-modal';
+    });
+
+    childrenToMove.forEach(child => wrapper.appendChild(child));
+    document.body.insertBefore(wrapper, document.body.firstChild);
+    
+    // Position footer fixed behind the wrapper
+    footer.style.position = 'fixed';
+    footer.style.bottom = '0';
+    footer.style.left = '0';
+    footer.style.width = '100%';
+    footer.style.zIndex = '1';
+
+    document.body.style.backgroundColor = 'transparent';
+
+    function adjustMargin() {
+        wrapper.style.marginBottom = `${footer.offsetHeight}px`;
+    }
+
+    window.addEventListener('resize', adjustMargin);
+    setTimeout(adjustMargin, 200);
 }
 
 // ── Safe entry point ─────────────────────────────────────────────────────────
