@@ -1,3 +1,10 @@
+/**
+ * V-SHINE Frontend Application Script
+ * Handles environment-aware API detection, product catalog hydration, cart persistence
+ * (localStorage), shop filtering/search, simulated multi-portal checkout, auth forms,
+ * and global UI interactions (theme toggle, scroll progress, parallax, curtain footer).
+ */
+
 // ─── API Configuration ───────────────────────────────────────────────────────
 // Detect whether a live backend is available:
 //   - GitHub Pages → no backend → use static products
@@ -221,6 +228,9 @@ let globalProducts = [...STATIC_PRODUCTS];
 let cart = JSON.parse(localStorage.getItem('V-SHINE-CART')) || [];
 
 // ── Toast Notification ────────────────────────────────────────────────────────
+/**
+ * Displays a temporary floating toast banner (`success` or `error`) and auto-dismisses it.
+ */
 function showToast(message, type = 'success') {
     const toast = document.createElement('div');
     toast.className = `toast reveal ${type}`;
@@ -234,6 +244,9 @@ function showToast(message, type = 'success') {
 }
 
 // ── Cart Count Badge ──────────────────────────────────────────────────────────
+/**
+ * Syncs the desktop and mobile navbar bag badge with total item quantity in `cart`.
+ */
 function updateCartCount() {
     const bagIcons = document.querySelectorAll('#lg-bag a, #mobile a[href="cart.html"]');
     const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
@@ -253,6 +266,9 @@ function updateCartCount() {
 }
 
 // ── Add to Cart ───────────────────────────────────────────────────────────────
+/**
+ * Adds a product (or increments its quantity) in `cart`, persists to localStorage, and updates UI.
+ */
 function addToCart(product) {
     const existingItem = cart.find(item => item.id === product.id || item.name === product.name);
     if (existingItem) {
@@ -278,6 +294,9 @@ function addToCart(product) {
 }
 
 // ── Render Cart Page ──────────────────────────────────────────────────────────
+/**
+ * Renders cart table rows and subtotal summary on cart.html from the current `cart` array.
+ */
 function renderCart() {
     const cartTableBody = document.querySelector('#cart tbody');
     const subtotalElement = document.querySelector('#subtotal table');
@@ -315,6 +334,9 @@ function renderCart() {
 }
 
 // ── Product Rendering ─────────────────────────────────────────────────────────
+/**
+ * Renders product cards into the given container ID and initializes VanillaTilt 3D hover effects.
+ */
 function renderProductCards(products, containerId = 'main-products') {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -359,6 +381,10 @@ function renderProductCards(products, containerId = 'main-products') {
     }
 }
 
+/**
+ * Loads the catalog from GET /api/products when hosted on the Express backend,
+ * falling back to STATIC_PRODUCTS on static hosts or when the API is unreachable.
+ */
 async function fetchProducts() {
     // If static, skip API call
     if (IS_STATIC || !API_URL) {
@@ -389,6 +415,9 @@ async function fetchProducts() {
 }
 
 // ── Initialize Page Specific Logic ───────────────────────────────────────────
+/**
+ * Hydrates page-specific grids or detail views once `globalProducts` has been populated.
+ */
 function initializePageSpecifics() {
     const isHome = document.getElementById('featured-products') || document.getElementById('new-arrivals');
     const isShop = document.getElementById('shop-products');
@@ -530,7 +559,7 @@ function setupSingleProductPage() {
 
     // Add To Cart button connection
     if (addToCartBtn) {
-        // Remove existing listener if any, by cloning
+        // Clone and replace the button to clear any stale click listeners across re-renders
         const newBtn = addToCartBtn.cloneNode(true);
         addToCartBtn.parentNode.replaceChild(newBtn, addToCartBtn);
         newBtn.addEventListener('click', (e) => {
@@ -563,6 +592,9 @@ function setupCheckoutEngine() {
     });
 }
 
+/**
+ * Opens the multi-tab checkout modal (UPI QR, Card simulator, and Cash on Delivery).
+ */
 function openCheckoutModal() {
     // Generate checkout total
     const cartTotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
@@ -779,6 +811,7 @@ function openCheckoutModal() {
         };
     }
 
+    // Build checkout payload, returning a client-side mock order when running statically
     async function createOrderOnServer(paymentMethod, deliveryDetails) {
         const payload = {
             ...deliveryDetails,
@@ -812,6 +845,7 @@ function openCheckoutModal() {
         return data.order;
     }
 
+    // Guard against double-submission while an order request is in flight
     async function finalizeOrder(gatewayName, paymentMethod, deliveryDetails, onError) {
         if (orderInProgress) return;
         orderInProgress = true;
@@ -904,6 +938,9 @@ function openCheckoutModal() {
     }
 
     // ── Success state handling ──
+    /**
+     * Replaces the checkout modal contents with a printable invoice and clears the cart.
+     */
     function handlePaymentSuccess(gateway, orderData = null) {
         clearInterval(upiTimerInterval);
         
@@ -1001,6 +1038,9 @@ function openCheckoutModal() {
 }
 
 // ── Particle Confetti Effect ────────────────────────────────────────────────
+/**
+ * Spawns 100 temporary falling confetti elements upon successful order confirmation.
+ */
 function triggerConfettiEffect() {
     for (let i = 0; i < 100; i++) {
         const piece = document.createElement('div');
@@ -1239,6 +1279,7 @@ function init() {
     }
 
     // ── User Authentication (Login/Register) ──
+    // Submits credentials to POST /api/auth/login and stores JWT + user profile in localStorage
     const loginForm = document.getElementById('login-form');
     if (loginForm) {
         loginForm.addEventListener('submit', async (e) => {
@@ -1266,6 +1307,7 @@ function init() {
         });
     }
 
+    // Submits new user details to POST /api/auth/register and redirects to login.html
     const registerForm = document.getElementById('register-form');
     if (registerForm) {
         registerForm.addEventListener('submit', async (e) => {
@@ -1386,6 +1428,10 @@ function init() {
 }
 
 // ── Bold Footer Reveal (Curtain Effect) ──────────────────────────────────────
+/**
+ * Wraps page content above a fixed z-index: 1 footer so scrolling past the bottom
+ * reveals the footer like a curtain.
+ */
 function setupFooterReveal() {
     const footer = document.querySelector('footer');
     if (!footer) return;

@@ -1,3 +1,10 @@
+/**
+ * V-SHINE Global Stylesheet
+ * Defines light/dark CSS custom properties, glassmorphic navigation, bento hero,
+ * 3D product cards, page-specific layouts (shop, sproduct, blog, about, contact, cart),
+ * responsive breakpoints, and checkout/toast overlays.
+ */
+
 :root {
     /* Advanced Color Palette */
     --primary-color: #088178;
@@ -27,6 +34,7 @@
     --card-perspective: 800px;
 }
 
+/* Dark Theme Variable Overrides (activated via [data-theme="dark"] on <html>) */
 [data-theme="dark"] {
     --bg-color: #020617;
     --card-bg: rgba(30, 41, 59, 0.7);
@@ -44,6 +52,7 @@
     --glass-border: rgba(255, 255, 255, 0.05);
 }
 
+/* Google Font & Global Reset */
 @import url("https://fonts.googleapis.com/css2?family=League+Spartan:wght@100;200;300;400;500;600;700;800;900&display=swap");
 
 * {
@@ -88,6 +97,7 @@ body {
     animation: progressShimmer 1.8s infinite;
 }
 
+/* Shimmer Sweep Animation for Top Scroll Progress Bar */
 @keyframes progressShimmer {
     0%   { left: -60%; }
     100% { left: 160%; }
@@ -576,6 +586,7 @@ button.white:hover {
     border-style: dashed;
 }
 
+/* Keyframe Animations for Hero Ambient Orbs & Rotating Rings */
 @keyframes floatOrb1 {
     0%, 100% { transform: translateY(0px) translateX(0px) scale(1); }
     33%       { transform: translateY(-25px) translateX(12px) scale(1.04); }
@@ -593,6 +604,7 @@ button.white:hover {
     to   { transform: rotate(360deg); }
 }
 
+/* Legacy Full-Width Hero Fallback Selectors */
 #hero::before {
     content: "";
     position: absolute;
@@ -985,6 +997,7 @@ button.white:hover {
         0 32px 64px rgba(0,0,0,0.12);
 }
 
+/* Newsletter Signup Banner */
 #newletter {
     display: flex;
     justify-content: space-between;
@@ -1051,6 +1064,7 @@ button.white:hover {
     background-color: var(--secondary-color);
 }
 
+/* Site Footer Layout & Links */
 footer {
      display: flex;
      flex-wrap: wrap;
@@ -1271,6 +1285,7 @@ footer .follow i {
 }
 
 /* Media Queries */
+/* Tablet Breakpoint */
 @media (max-width: 991px) {
     .section-p1 {
         padding: 40px;
@@ -1280,6 +1295,7 @@ footer .follow i {
     }
 }
 
+/* Mobile Navigation Drawer & Compact Section Adjustments */
 @media (max-width: 799px) {
     #navbar {
         display: flex;
@@ -1364,6 +1380,7 @@ footer .follow i {
     }
 }
 
+/* Small Mobile Breakpoint */
 @media (max-width: 477px) {
     .section-p1 {
         padding: 20px;
@@ -1645,6 +1662,7 @@ footer .follow i {
     background-color: #fddde4;
 }
 
+/* Alternating pastel pill backgrounds for About page feature boxes */
 #feature .fe-box:nth-child(2) h6 {
     background-color: #cdebbc;
 }
@@ -1889,6 +1907,7 @@ footer .follow i {
     font-size: 13px;
 }
 
+/* Subpage Responsive Overrides (Blog, About, Contact, and Cart) */
 @media (max-width: 799px) {
     #blog {
         padding: 100px 20px 0 20px;
@@ -2193,6 +2212,7 @@ footer .follow i {
     }
 }
 
+/* Order Summary Sidebar inside Checkout Modal */
 .order-summary-box {
     background: rgba(var(--primary-color), 0.05);
     border: 1px solid var(--glass-border);

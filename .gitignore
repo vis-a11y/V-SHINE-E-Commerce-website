@@ -1,3 +1,5 @@
+# Git ignore rules for V-SHINE (excludes dependencies, secrets, logs, and IDE files)
+
 # Dependencies
 node_modules/
 

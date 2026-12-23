@@ -1,20 +1,27 @@
+/**
+ * V-SHINE E-Commerce Backend Server
+ * Serves static frontend assets from `public/` and exposes REST API endpoints
+ * for health checks, JWT authentication, products, orders, contacts, and subscriptions.
+ */
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-require('dotenv').config();
+require('dotenv').config(); // Load environment variables from .env
+
 const app = express();
 const PORT = process.env.PORT || 5000;
+// Fallback secret is only for local development; set JWT_SECRET in production .env
 const JWT_SECRET = process.env.JWT_SECRET || 'vshine_super_secret_jwt_key_2023';
 
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
-app.use(express.static('public'));
+app.use(express.static('public')); // Serve frontend HTML/CSS/JS/images directly
 
-// JWT Middleware
+// JWT Middleware: validates "Bearer <token>" on protected routes and attaches req.user
 const authenticateJWT = (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (authHeader) {
@@ -31,6 +38,9 @@ const authenticateJWT = (req, res, next) => {
 
 // Database Connection
 let db;
+/**
+ * Initializes the shared MySQL connection pool using credentials from .env.
+ */
 async function connectDB() {
     try {
         db = await mysql.createPool({
@@ -49,6 +59,9 @@ async function connectDB() {
 }
 connectDB();
 
+/**
+ * Guards route handlers until the MySQL pool has been initialized.
+ */
 function isDbReady() {
     return !!db;
 }
@@ -58,6 +71,7 @@ app.get('/', (req, res) => {
     res.sendFile(__dirname + '/public/index.html');
 });
 
+// Health Check API: verifies both Express and active MySQL connectivity
 app.get('/api/health', async (req, res) => {
     if (!isDbReady()) {
         return res.status(503).json({ success: false, message: 'Database is not connected' });
@@ -85,11 +99,13 @@ app.post('/api/auth/register', async (req, res) => {
     }
 
     try {
+        // Prevent duplicate accounts using the same email address
         const [existingUsers] = await db.execute('SELECT id FROM users WHERE email = ?', [email]);
         if (existingUsers.length > 0) {
             return res.status(400).json({ success: false, message: 'Email already registered' });
         }
 
+        // Hash password with bcrypt before storing in the database
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -123,6 +139,7 @@ app.post('/api/auth/login', async (req, res) => {
             return res.status(400).json({ success: false, message: 'Invalid email or password' });
         }
 
+        // Issue a signed JWT carrying basic profile claims for 7 days
         const token = jwt.sign(
             { id: user.id, email: user.email, name: user.name, role: user.role },
             JWT_SECRET,
@@ -213,6 +230,7 @@ app.get('/api/products/:id', async (req, res) => {
     }
 });
 
+// Orders API: validates cart payload and persists order + line items atomically
 app.post('/api/orders', async (req, res) => {
     if (!isDbReady()) {
         return res.status(503).json({ success: false, message: 'Database is not connected' });
@@ -223,6 +241,7 @@ app.post('/api/orders', async (req, res) => {
         return res.status(400).json({ success: false, message: 'Invalid order payload' });
     }
 
+    // Coerce numeric fields and discard invalid/zero-quantity line items
     const normalizedItems = items.map((item) => {
         const quantity = Number(item.quantity) || 0;
         const unitPrice = Number(item.unit_price) || Number(item.price) || 0;
@@ -238,11 +257,13 @@ app.post('/api/orders', async (req, res) => {
         return res.status(400).json({ success: false, message: 'Order items are empty or invalid' });
     }
 
+    // Compute authoritative order total server-side and generate human-readable identifiers
     const totalAmount = normalizedItems.reduce((sum, item) => sum + (item.quantity * item.unit_price), 0);
     const shippingAddress = `${address_line}, ${city} - ${pin_code}`;
     const generatedOrderNo = `VS${Math.floor(100000 + Math.random() * 900000)}`;
     const generatedTrackingId = `IN${Math.floor(500000000 + Math.random() * 500000000)}IN`;
 
+    // Use a dedicated connection so order header and items succeed or roll back together
     const connection = await db.getConnection();
     try {
         await connection.beginTransaction();
@@ -303,6 +324,7 @@ app.post('/api/orders', async (req, res) => {
     }
 });
 
+// Order Lookup API: retrieves an order summary and its line items by order_no
 app.get('/api/orders/:orderNo', async (req, res) => {
     if (!isDbReady()) {
         return res.status(503).json({ success: false, message: 'Database is not connected' });
@@ -342,6 +364,7 @@ app.get('/api/orders/:orderNo', async (req, res) => {
     }
 });
 
+// Start HTTP server
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
 });

@@ -1,3 +1,8 @@
+-- ============================================================
+-- V-SHINE MySQL Database Schema & Seed Script
+-- Run with: mysql -u root -p < setup_database.sql
+-- ============================================================
+
 -- Create Database
 CREATE DATABASE IF NOT EXISTS vshine_db;
 USE vshine_db;
@@ -7,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL, -- Stored as bcrypt hash
     role ENUM('customer', 'admin') DEFAULT 'customer',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -37,12 +42,12 @@ CREATE TABLE IF NOT EXISTS products (
     image VARCHAR(255),
     category VARCHAR(100),
     description TEXT,
-    featured TINYINT(1) DEFAULT 0,
-    new_arrival TINYINT(1) DEFAULT 0,
+    featured TINYINT(1) DEFAULT 0,    -- 1 = shown in Featured section on home page
+    new_arrival TINYINT(1) DEFAULT 0, -- 1 = shown in New Arrival carousel on home page
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Tables for Orders
+-- Tables for Orders (header record + child line items)
 CREATE TABLE IF NOT EXISTS orders (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_no VARCHAR(30) NOT NULL UNIQUE,
@@ -59,6 +64,7 @@ CREATE TABLE IF NOT EXISTS orders (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Line items linked to an order; automatically removed if parent order is deleted
 CREATE TABLE IF NOT EXISTS order_items (
     id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL,
@@ -73,10 +79,10 @@ CREATE TABLE IF NOT EXISTS order_items (
         ON DELETE CASCADE
 );
 
--- Truncate existing data to prevent duplicates on re-run
+-- Truncate existing data to prevent duplicates on re-run (resets AUTO_INCREMENT)
 TRUNCATE TABLE products;
 
--- Insert Sample Products (18 unique high-fidelity items)
+-- Insert Sample Products (18 unique high-fidelity items: IDs 1-8 Featured, IDs 9-18 New Arrivals)
 INSERT INTO products (name, brand, price, image, category, description, featured, new_arrival) VALUES 
 ('Classic Cartoon Astronaut Shirt', 'Adidas', 699.00, 'image/product/product1.jpg', 'T-Shirt', 'Crafted from premium 220 GSM 100% combed cotton, this Classic Astronaut Shirt offers structured streetwear style with exceptional breathability. It features a stunning high-density graphic print of an astronaut drifting in deep space, a seamless double-needle collar, and taped neck and shoulders for premium comfort and long-lasting durability.', 1, 0),
 

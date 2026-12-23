@@ -1,15 +1,20 @@
 <!DOCTYPE html>
+<!-- V-SHINE Shopping Cart Page: Cart items table, coupon input, and checkout trigger -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shopping Cart - V-SHINE</title>
+    <!-- External icon & scroll-animation stylesheets + global app styles -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" />
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- Top scroll reading progress bar -->
     <div id="scroll-progress"></div>
+
+    <!-- Floating Glassmorphic Navigation Bar -->
     <section id="header">
         <a href="#"><img src="image/logo.png" class="logo" alt="V-SHINE Logo"></a>
         <div>
@@ -34,11 +39,13 @@
         </div>
     </section>
 
+    <!-- Cart Hero Banner -->
     <section id="page-header" class="about-header">
         <h2>#cart</h2>
         <p>Add your coupon code & SAVE up to 70%!</p>
     </section>
 
+    <!-- Shopping Cart Table (hydrated from localStorage by script.js) -->
     <section id="cart" class="section-p1">
         <table width="100%">
             <thead>
@@ -57,6 +64,7 @@
         </table>
     </section>
 
+    <!-- Coupon Input & Totals Summary (Checkout button opens #checkout-modal) -->
     <section id="cart-add" class="section-p1">
         <div id="coupon">
             <h3>Apply Coupon</h3>
@@ -86,6 +94,7 @@
         </div>
     </section>
 
+    <!-- Site Footer -->
     <footer class="section-p1">
         <div class="col">
             <img class="logo" src="image/logo.png" alt="">
@@ -135,9 +144,11 @@
         </div>
     </footer>
 
+    <!-- Floating Back-to-Top Action Button -->
     <button id="back-to-top" title="Back to Top">
         <i class="fa-solid fa-arrow-up"></i>
     </button>
+    <!-- Animation, 3D Tilt, and Application Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
 <script src="script.js"></script>

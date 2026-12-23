@@ -1,16 +1,20 @@
 <!DOCTYPE html>
+<!-- V-SHINE Single Product Page: Dynamic details loaded via ?id=<productId> -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Product Details - V-SHINE</title>
+    <!-- External icon & scroll-animation stylesheets + global app styles -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" />
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- Top scroll reading progress bar -->
     <div id="scroll-progress"></div>
 
+<!-- Floating Glassmorphic Navigation Bar -->
 <section id="header">
         <a href="#"><img src="image/logo.png" class="logo" alt="V-SHINE Logo"></a>
         <div>
@@ -41,7 +45,9 @@
  
     
 
+<!-- Product Gallery & Purchase Controls (hydrated by setupSingleProductPage) -->
 <section id="prodetails" class="section-p1">
+    <!-- Left Column: Primary image and related thumbnail switcher -->
     <div class="single-pro-image">
         <img src="image/product/product1.jpg" width="100%" id="MainImg" alt="">
         <div class="small-img-group">
@@ -64,6 +70,7 @@
 
         </div>
     </div>
+    <!-- Right Column: Breadcrumb, title, price, size/quantity, and description -->
     <div class="single-pro-details">
         <h6>Home / T-shirt</h6>
         <h4>Men's Fashion T-Shirt</h4>
@@ -84,6 +91,7 @@
     </div>
 </section>
 
+<!-- Related Category Recommendations -->
 <section id="product1" class="section-p1">
     <h2 data-aos="fade-up">Related Products</h2>
     <p data-aos="fade-up">You might also like these items</p>
@@ -92,6 +100,7 @@
     </div>
 </section>
 
+<!-- Newsletter Subscription Section -->
 <section id="newletter">
     <div class="newtext">
         <h4>Sign Up For Newletter</h4>
@@ -103,6 +112,7 @@
     </div>
 </section>
 
+<!-- Site Footer -->
 <footer class="section-p1">
     <div class="col">
         <img class="logo" src="image/logo.png" alt="">
@@ -152,9 +162,11 @@
         <p>@ 2025, html css ecommerce template</p>
     </div>
 </footer>
+<!-- Floating Back-to-Top Action Button -->
 <button id="back-to-top" title="Back to Top">
     <i class="fa-solid fa-arrow-up"></i>
 </button>
+<!-- Animation, 3D Tilt, and Application Scripts -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
 <script src="script.js"></script>

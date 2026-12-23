@@ -1,11 +1,14 @@
 <!DOCTYPE html>
+<!-- V-SHINE Login Page: Authenticates users via POST /api/auth/login -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>V-SHINE - Login</title>
+    <!-- Font Awesome icons + global stylesheet -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
     <link rel="stylesheet" href="style.css">
+    <!-- Page-specific centered auth card layout -->
     <style>
         #login-section {
             display: flex;
@@ -66,6 +69,7 @@
     </style>
 </head>
 <body>
+    <!-- Floating Navigation Bar -->
     <section id="header">
         <a href="index.html"><img src="image/logo.png" class="logo" alt="V-SHINE Logo"></a>
         <div>
@@ -91,6 +95,7 @@
         </div>
     </section>
 
+    <!-- Login Form Card (submit listener wired in script.js) -->
     <section id="login-section">
         <div class="auth-container">
             <h2>Login to V-SHINE</h2>
@@ -103,6 +108,7 @@
         </div>
     </section>
 
+    <!-- Compact Footer -->
     <footer class="section-p1">
         <div class="col">
             <img class="logo" src="image/logo.png" alt="">
@@ -115,6 +121,7 @@
         </div>
     </footer>
 
+    <!-- Shared Frontend Logic -->
     <script src="script.js"></script>
 </body>
 </html>

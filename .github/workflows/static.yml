@@ -4,6 +4,7 @@ name: Deploy V-SHINE Frontend to GitHub Pages
 on:
   push:
     branches: ["main"]
+  # Allow manual triggers from the GitHub Actions tab
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
@@ -19,14 +20,17 @@ concurrency:
 
 jobs:
   deploy:
+    # Target the GitHub Pages deployment environment
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      # Fetch repository source
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Configure GitHub Pages build/runtime settings
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
@@ -36,6 +40,7 @@ jobs:
           # Only upload the public/ folder (static frontend)
           path: 'public'
 
+      # Publish the uploaded static artifact to GitHub Pages
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
